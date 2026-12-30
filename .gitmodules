@@ -1,6 +1,6 @@
 [submodule "scripts"]
 	path = scripts
 	url = git@github.com:danielfdez17/scripts
-[submodule "libft"]
-	path = libft
+[submodule "inc/libft"]
+	path = inc/libft
 	url = git@github.com:danielfdez17/libft
