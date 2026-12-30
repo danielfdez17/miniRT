@@ -6,11 +6,14 @@
 /*   By: danfern3 <danfern3@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/30 09:11:08 by danfern3          #+#    #+#             */
-/*   Updated: 2026/12/30 09:12:30 by danfern3         ###   ########.fr       */
+/*   Updated: 2026/12/30 12:26:02 by danfern3         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <stdio.h>
+
 int	main(void)
 {
+	printf("Hello world!\n");
 	return (0);
 }
