@@ -6,12 +6,15 @@ MINIRT := $(BLUE)[$(NAME)]$(RESET)
 
 MAKEFLAGS += --no-print-directory
 
-CXX =	cc
+CXX = cc
 
-CXXFLAGS = -Wall -Wextra -Werror -g3 -fsanitize=address -MMD -MP
-
-PRINT ?= 0
-CXXFLAGS += -DPRINT=$(PRINT)
+CXXFLAGS = -Wall -Wextra -Werror -MMD -MP
+ifeq ($(SANITIZE),1)
+CXXFLAGS += -g3 -fsanitize=address
+endif
+ifeq ($(BONUS),1)
+CXXFLAGS += -D BONUS
+endif
 
 INC = -I ./inc/
 
@@ -27,19 +30,76 @@ LDFLAGS += -L ./inc/libft
 
 LDLIBS += -lft -lm
 
-HEADERS	= -I include -I ./libft/inc/ -I ./inc/ -I ./inc/headers/ -I ./inc/MLX42/include/MLX42/
-LIBX42_FLAGS	=	-I include -ldl -lglfw
+HEADERS = -I ./inc/headers/ -I ./inc/libft/inc/ -I ./inc/MLX42/include/MLX42/
+LIBX42_FLAGS = -ldl -lglfw
 
-SRC_DIR			= src/
-SRC_SRCS		= $(addprefix $(SRC_DIR), \
-					main.c \
-				)
+SRC_DIR = src/
 
-SRCS 			= $(SRC_SRCS)
+MANDATORY_SRCS = \
+	main.c \
+	error/error.c \
+	utils/str_utils.c \
+	utils/split_ws.c \
+	utils/math_utils.c \
+	vector/vec_new.c \
+	vector/vec_ops.c \
+	vector/vec_extra.c \
+	color/color.c \
+	parser/parse_args.c \
+	parser/parse_file.c \
+	parser/parse_float.c \
+	parser/parse_int.c \
+	parser/parse_rgb.c \
+	parser/parse_vec.c \
+	parser/parse_ambient.c \
+	parser/parse_camera.c \
+	parser/parse_sphere.c \
+	parser/parse_plane.c \
+	parser/parse_cylinder.c \
+	scene/scene_init.c \
+	scene/scene_add.c \
+	scene/scene_free.c \
+	intersect/quadratic.c \
+	intersect/hit_sphere.c \
+	intersect/hit_plane.c \
+	intersect/hit_cylinder.c \
+	intersect/hit_cyl_cap.c \
+	intersect/hit_scene.c \
+	camera/camera.c \
+	light/shadow.c \
+	render/render.c \
+	mlx/window.c
 
-OBJS = $(addprefix $(OBJ_DIR), $(notdir $(SRCS:.c=.o)))
-# .d files to avoid recompiling the whole app when a header file is modified
-DEPS = $(addprefix $(OBJ_DIR), $(notdir $(SRCS:.c=.d)))
+MANDATORY_ONLY = \
+	parser/parse_line.c \
+	parser/parse_light.c \
+	parser/parse_material.c \
+	intersect/hit_object.c \
+	light/shade.c
+
+BONUS_SRCS = \
+	bonus/parse_line_bonus.c \
+	bonus/parse_light_bonus.c \
+	bonus/parse_material_bonus.c \
+	bonus/parse_cone_bonus.c \
+	bonus/hit_object_bonus.c \
+	bonus/hit_cone_bonus.c \
+	bonus/hit_cone_cap_bonus.c \
+	bonus/checker_bonus.c \
+	bonus/bump_bonus.c \
+	bonus/bump_apply_bonus.c \
+	bonus/shade_bonus.c
+
+ifeq ($(BONUS),1)
+SRC_LIST = $(MANDATORY_SRCS) $(BONUS_SRCS)
+else
+SRC_LIST = $(MANDATORY_SRCS) $(MANDATORY_ONLY)
+endif
+
+SRCS = $(addprefix $(SRC_DIR), $(SRC_LIST))
+
+OBJS = $(addprefix $(OBJ_DIR), $(SRC_LIST:.c=.o))
+DEPS = $(OBJS:.o=.d)
 -include $(DEPS)
 
 RM = /bin/rm -rf
@@ -61,15 +121,14 @@ obj: ## Creates a folder for the .o and .d files
 	@mkdir -p $(OBJ_DIR)
 
 $(NAME): $(OBJS)
-	@$(CXX) $(CXXFLAGS) $(INC) $(OBJS) -o $(NAME)
-	@$(CXX) $(CXXFLAGS) $(LDFLAGS) $(HEADERS) -o $(NAME) $(OBJS) $(MLX42) $(LIBX42_FLAGS) $(LDLIBS)
+	@$(CXX) $(CXXFLAGS) -o $(NAME) $(OBJS) $(MLX42) $(LIBX42_FLAGS) $(LDFLAGS) $(LDLIBS)
 
 $(OBJ_DIR)%.o: $(SRC_DIR)%.c
-	@mkdir -p $(OBJ_DIR)
+	@mkdir -p $(dir $@)
 	@$(CXX) $(CXXFLAGS) $(HEADERS) -c $< -o $@
 
 $(LIBFT):
-	@$(MAKE) -C $(dir $(LIBFT))
+	@$(MAKE) -C $(dir $(LIBFT)) all
 
 $(MLX42):
 	@cmake $(MLXDIR) -B $(MLXDIR)/build && make -C $(MLXDIR)/build -j4
@@ -77,14 +136,14 @@ $(MLX42):
 .PHONY: clean
 clean: ## Removes the object and dependency files
 	@$(PRINT_BANNER) "Removing object and dependency files"
-	@rm -f $(OBJS) $(DEPS)
+	@$(RM) $(OBJ_DIR)
 	@$(MAKE) -C $(dir $(LIBFT)) clean
 	@$(PRINT_SUCCESS) "$(MINIRT) Object and dependency files removed"
 
 .PHONY: fclean
-fclean:	## Removes the object, dependency and executable files
-	@$(MAKE) -S clean
-	@rm -f $(NAME)
+fclean: ## Removes the object, dependency and executable files
+	@$(MAKE) clean
+	@$(RM) $(NAME)
 	@$(MAKE) -C $(dir $(LIBFT)) fclean
 	@$(PRINT_SUCCESS) "$(MINIRT) Executable file removed"
 
@@ -92,9 +151,13 @@ fclean:	## Removes the object, dependency and executable files
 re: ## Rebuilds the whole program
 	@$(PRINT_BANNER) "Rebuilding $(NAME)"
 	@$(MAKE) fclean
-	@$(MAKE) -C $(dir $(LIBFT)) all
 	@$(MAKE) all
 	@$(PRINT_SUCCESS) "$(MINIRT) rebuilt"
+
+.PHONY: bonus
+bonus: ## Compiles the program with bonus features
+	@$(MAKE) BONUS=1 fclean
+	@$(MAKE) BONUS=1 all
 
 .PHONY: run
 run: ## Runs the executable
